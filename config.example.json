@@ -1,0 +1,14 @@
+{
+    "model": {
+        "model_dir": "./model",
+        "default_model": "vit"
+    },
+    "server": {
+        "host": "0.0.0.0",
+        "port": 8086
+    },
+    "inference": {
+        "gpu_mem_limit": 10737418240,
+        "device_id": 0
+    }
+}

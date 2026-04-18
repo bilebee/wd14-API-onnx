@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WD14 Tagger - 图像标签识别</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #ffffff;
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: white;
+        }
+        
+        .header {
+            padding: 20px 0;
+            text-align: center;
+            border-bottom: 1px solid #e0e0e0;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+        
+        .header p {
+            font-size: 13px;
+            color: #666;
+        }
+        
+        .content {
+            padding: 30px;
+        }
+        
+        .upload-area {
+            border: 2px dashed #ccc;
+            border-radius: 4px;
+            padding: 40px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.2s;
+            background: #fafafa;
+            margin-bottom: 20px;
+        }
+        
+        .upload-area:hover {
+            border-color: #999;
+        }
+        
+        .upload-area.dragover {
+            border-color: #666;
+            background: #f0f0f0;
+        }
+        
+        .upload-icon {
+            font-size: 36px;
+            margin-bottom: 10px;
+            color: #666;
+        }
+        
+        .upload-text {
+            font-size: 15px;
+            color: #333;
+            margin-bottom: 8px;
+        }
+        
+        .upload-hint {
+            font-size: 12px;
+            color: #999;
+        }
+        
+        #fileInput {
+            display: none;
+        }
+        
+        .preview-section {
+            display: none;
+            margin-bottom: 20px;
+        }
+        
+        .preview-section.active {
+            display: block;
+        }
+        
+        .image-preview {
+            width: 100%;
+            max-height: 400px;
+            object-fit: contain;
+            border: 1px solid #e0e0e0;
+            margin-bottom: 15px;
+            background: #fafafa;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .control-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .control-group label {
+            font-size: 14px;
+            color: #333;
+            font-weight: 500;
+        }
+        
+        .control-group input[type="range"] {
+            width: 150px;
+        }
+        
+        .threshold-value {
+            font-size: 14px;
+            color: #333;
+            font-weight: 600;
+            min-width: 40px;
+        }
+        
+        .btn {
+            padding: 8px 20px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            background: white;
+            color: #333;
+            transition: background 0.2s;
+        }
+        
+        .btn:hover {
+            background: #f5f5f5;
+        }
+        
+        .btn-primary {
+            border-color: #333;
+            background: #333;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #555;
+            border-color: #555;
+        }
+        
+        .btn-primary:disabled {
+            background: #ccc;
+            border-color: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .results-section {
+            display: none;
+        }
+        
+        .results-section.active {
+            display: block;
+        }
+        
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .results-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .processing-time {
+            font-size: 12px;
+            color: #999;
+        }
+        
+        .tags-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 10px;
+        }
+        
+        .tag-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 10px;
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 3px;
+            font-size: 13px;
+        }
+        
+        .tag-name {
+            color: #333;
+        }
+        
+        .tag-confidence {
+            font-size: 12px;
+            color: #666;
+            font-weight: 600;
+        }
+        
+        .category-section {
+            margin-bottom: 25px;
+        }
+        
+        .category-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+            padding-bottom: 6px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .error-message {
+            display: none;
+            padding: 10px 15px;
+            background: #fff5f5;
+            border: 1px solid #fed7d7;
+            border-radius: 3px;
+            color: #c53030;
+            margin-bottom: 20px;
+            font-size: 13px;
+        }
+        
+        .error-message.active {
+            display: block;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 30px;
+        }
+        
+        .loading.active {
+            display: block;
+        }
+        
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #333;
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 12px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .loading-text {
+            color: #666;
+            font-size: 13px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>WD14 Tagger</h1>
+            <p>Image Tag Recognition Tool</p>
+        </div>
+        
+        <div class="content">
+            <!-- 错误提示 -->
+            <div id="errorMessage" class="error-message"></div>
+            
+            <!-- 上传区域 -->
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">+</div>
+                <div class="upload-text">Click or drag image here</div>
+                <div class="upload-hint">Supports JPG, PNG, WebP</div>
+            </div>
+            <input type="file" id="fileInput" accept="image/*">
+            
+            <!-- 预览和控制 -->
+            <div class="preview-section" id="previewSection">
+                <img id="imagePreview" class="image-preview" alt="预览">
+                
+                <div class="controls">
+                    <div class="control-group">
+                        <label for="threshold">Threshold:</label>
+                        <input type="range" id="threshold" min="0" max="1" step="0.05" value="0.35">
+                        <span class="threshold-value" id="thresholdValue">0.35</span>
+                    </div>
+                    <button class="btn btn-primary" id="analyzeBtn">Analyze</button>
+                    <button class="btn" id="resetBtn">Reset</button>
+                </div>
+            </div>
+            
+            <!-- 加载状态 -->
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <div class="loading-text">Analyzing...</div>
+            </div>
+            
+            <!-- 结果展示 -->
+            <div class="results-section" id="resultsSection">
+                <div class="results-header">
+                    <div class="results-title">Results</div>
+                    <div class="processing-time" id="processingTime"></div>
+                </div>
+                
+                <!-- Ratings -->
+                <div class="category-section" id="ratingsSection" style="display: none;">
+                    <div class="category-title">Ratings</div>
+                    <div class="tags-container" id="ratingsContainer"></div>
+                </div>
+                
+                <!-- Characters -->
+                <div class="category-section" id="charactersSection" style="display: none;">
+                    <div class="category-title">Characters</div>
+                    <div class="tags-container" id="charactersContainer"></div>
+                </div>
+                
+                <!-- Tags -->
+                <div class="category-section" id="tagsSection" style="display: none;">
+                    <div class="category-title">Tags</div>
+                    <div class="tags-container" id="tagsContainer"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM 元素
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const previewSection = document.getElementById('previewSection');
+        const imagePreview = document.getElementById('imagePreview');
+        const thresholdSlider = document.getElementById('threshold');
+        const thresholdValue = document.getElementById('thresholdValue');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const loading = document.getElementById('loading');
+        const resultsSection = document.getElementById('resultsSection');
+        const errorMessage = document.getElementById('errorMessage');
+        
+        let selectedFile = null;
+        
+        // 上传区域点击
+        uploadArea.addEventListener('click', () => {
+            fileInput.click();
+        });
+        
+        // 文件选择
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) {
+                handleFileSelect(e.target.files[0]);
+            }
+        });
+        
+        // 拖拽事件
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                handleFileSelect(e.dataTransfer.files[0]);
+            }
+        });
+        
+        // 处理文件选择
+        function handleFileSelect(file) {
+            if (!file.type.startsWith('image/')) {
+                showError('Please select an image file');
+                return;
+            }
+            
+            selectedFile = file;
+            hideError();
+            
+            // 显示预览
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                imagePreview.src = e.target.result;
+                previewSection.classList.add('active');
+                uploadArea.style.display = 'none';
+                resultsSection.classList.remove('active');
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        // 阈值滑块
+        thresholdSlider.addEventListener('input', (e) => {
+            thresholdValue.textContent = e.target.value;
+        });
+        
+        // 分析按钮
+        analyzeBtn.addEventListener('click', async () => {
+            if (!selectedFile) {
+                showError('Please select an image first');
+                return;
+            }
+            
+            await analyzeImage();
+        });
+        
+        // 重置按钮
+        resetBtn.addEventListener('click', () => {
+            selectedFile = null;
+            fileInput.value = '';
+            previewSection.classList.remove('active');
+            uploadArea.style.display = 'block';
+            resultsSection.classList.remove('active');
+            hideError();
+        });
+        
+        // 分析图片
+        async function analyzeImage() {
+            try {
+                showLoading();
+                hideError();
+                
+                const formData = new FormData();
+                formData.append('image', selectedFile);
+                formData.append('threshold', thresholdSlider.value);
+                
+                const startTime = Date.now();
+                const response = await fetch('/interrogate', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                }
+                
+                const data = await response.json();
+                const processingTime = ((Date.now() - startTime) / 1000).toFixed(2);
+                
+                displayResults(data, processingTime);
+                
+            } catch (error) {
+                showError(`分析失败: ${error.message}`);
+                console.error('Error:', error);
+            } finally {
+                hideLoading();
+            }
+        }
+        
+        // 显示结果
+        function displayResults(data, processingTime) {
+            // 更新处理时间
+            document.getElementById('processingTime').textContent = `耗时: ${processingTime}s`;
+            
+            // 显示 Ratings
+            if (data.ratings && Object.keys(data.ratings).length > 0) {
+                displayCategory('ratingsSection', 'ratingsContainer', data.ratings);
+            } else {
+                document.getElementById('ratingsSection').style.display = 'none';
+            }
+            
+            // 显示 Characters
+            if (data.characters && Object.keys(data.characters).length > 0) {
+                displayCategory('charactersSection', 'charactersContainer', data.characters);
+            } else {
+                document.getElementById('charactersSection').style.display = 'none';
+            }
+            
+            // 显示 Tags
+            if (data.tags && Object.keys(data.tags).length > 0) {
+                displayCategory('tagsSection', 'tagsContainer', data.tags);
+            } else {
+                document.getElementById('tagsSection').style.display = 'none';
+            }
+            
+            resultsSection.classList.add('active');
+        }
+        
+        // 显示分类标签
+        function displayCategory(sectionId, containerId, items) {
+            const section = document.getElementById(sectionId);
+            const container = document.getElementById(containerId);
+            
+            section.style.display = 'block';
+            container.innerHTML = '';
+            
+            // 按置信度排序
+            const sortedItems = Object.entries(items).sort((a, b) => b[1] - a[1]);
+            
+            sortedItems.forEach(([name, confidence]) => {
+                const tagItem = document.createElement('div');
+                tagItem.className = 'tag-item';
+                tagItem.innerHTML = `
+                    <span class="tag-name">${escapeHtml(name)}</span>
+                    <span class="tag-confidence">${(confidence * 100).toFixed(1)}%</span>
+                `;
+                container.appendChild(tagItem);
+            });
+        }
+        
+        // 显示加载状态
+        function showLoading() {
+            loading.classList.add('active');
+            analyzeBtn.disabled = true;
+        }
+        
+        // 隐藏加载状态
+        function hideLoading() {
+            loading.classList.remove('active');
+            analyzeBtn.disabled = false;
+        }
+        
+        // 显示错误
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.classList.add('active');
+        }
+        
+        // 隐藏错误
+        function hideError() {
+            errorMessage.classList.remove('active');
+        }
+        
+        // HTML 转义
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

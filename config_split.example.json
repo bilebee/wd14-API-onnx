@@ -1,0 +1,21 @@
+{
+  "model": {
+    "model_dir": "./model",
+    "default_model": "vit",
+    "use_split_models": true
+  },
+  "vector_db": {
+    "enabled": true,
+    "path": "./vector_db",
+    "collection": "wd14_features"
+  },
+  "server": {
+    "host": "0.0.0.0",
+    "port": 8087
+  },
+  "inference": {
+    "gpu_mem_limit": 2147483648,
+    "device_id": 0,
+    "execution_providers": []
+  }
+}
